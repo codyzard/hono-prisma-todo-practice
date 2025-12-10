@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: todo-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: todos
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: .                 # ✅ dùng ROOT
+      dockerfile: backend/Dockerfile
+    container_name: todo-backend
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: "postgresql://postgres:postgres@db:5432/todos?schema=public"
+      NODE_ENV: "production"
+      PORT: 4000
+    ports:
+      - "4000:4000"
+    working_dir: /app/backend
+
+  frontend:
+    build:
+      context: .                 # ✅ dùng ROOT
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_URL: http://backend:4000
+    container_name: todo-frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  db_data:
